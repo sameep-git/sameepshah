@@ -8,7 +8,16 @@ const suse_mono = localFont({
   variable : '--font-suse-mono'
 });
 
-export const metadata = { title: "Sameep Shah" };
+export const metadata = {
+  title: "Sameep Shah",
+  icons: {
+    icon: [
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/ss.svg", sizes: "any", type: "image/svg+xml" },
+    ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+  },
+};
 
 export default function RootLayout({ children }) {
   return (
