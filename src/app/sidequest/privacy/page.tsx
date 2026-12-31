@@ -23,7 +23,7 @@ export default function PrivacyPolicy() {
                     <section>
                         <h2 className="text-xl font-bold text-white mb-4">1. Introduction</h2>
                         <p>
-                            Welcome to Sidequest ("we," "our," or "us"). We are committed to protecting your privacy. 
+                            Welcome to Sidequest (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). We are committed to protecting your privacy.
                             This Privacy Policy explains how we collect, use, and share your personal information when you use our mobile application, Sidequest.
                         </p>
                     </section>

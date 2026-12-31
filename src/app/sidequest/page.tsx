@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { CheckCircle, ShoppingBasket, DollarSign, Users, MessageSquare } from 'lucide-react';
 
@@ -10,8 +11,6 @@ export default function SidequestLanding() {
     const [email, setEmail] = useState('');
     const [message, setMessage] = useState('');
     const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle');
-
-    const themeColor = '#00E39C'; // Bright green from logo concept
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -54,7 +53,7 @@ export default function SidequestLanding() {
                 >
                     {/* Logo */}
                     <div className="mx-auto mb-8 w-24 h-24 rounded-3xl overflow-hidden shadow-[0_0_40px_-10px_#00E39C]">
-                        <img src="/sidequest.png" alt="sidequest logo" className="w-full h-full object-cover" />
+                        <Image src="/sidequest.png" width={96} height={96} alt="sidequest logo" className="w-full h-full object-cover" />
                     </div>
 
                     <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-4">
@@ -67,7 +66,7 @@ export default function SidequestLanding() {
                     <div className="space-y-6 bg-white/5 backdrop-blur-lg p-8 rounded-3xl border border-white/10 shadow-2xl">
                         <h2 className="text-xl font-semibold">Contact Support</h2>
                         <p className="text-gray-400 text-sm mb-4">
-                            Have a question or feedback? We'd love to hear from you.
+                            Have a question or feedback? We&apos;d love to hear from you.
                         </p>
 
                         <form onSubmit={handleSubmit} className="space-y-4 w-full max-w-sm mx-auto">

@@ -1,0 +1,160 @@
+.actions {
+  grid-column: 2;
+  display: flex;
+  gap: 1.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: .9rem;
+  font-weight: 610;
+}
+
+.actions a {
+  text-decoration: underline;
+  text-underline-offset: .23em;
+}
+
+.toggle {
+  cursor: pointer;
+  background: var(--deep-blue);
+  color: var(--bone);
+  padding: .55rem .9rem;
+}
+
+.toggle:hover {
+  background: var(--muted);
+}
+
+.demo {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-block-start: .6rem;
+  container-type: inline-size;
+  font-size: .9rem;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  margin-block: 1rem;
+  gap: .4rem;
+}
+
+.options button {
+  flex: 1 1 auto;
+  cursor: pointer;
+  min-height: 44px;
+  padding: .45rem .7rem;
+  font-weight: 600;
+  border: 1px solid var(--blue);
+}
+
+.options button:hover {
+  background: var(--seafoam);
+}
+
+.options button[aria-pressed="true"] {
+  color: var(--bone);
+  background: var(--deep-blue);
+}
+
+.example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+  gap: 1rem;
+}
+
+.email,
+.board {
+  padding: clamp(1rem, 2.4vw, 1.6rem);
+}
+
+.email {
+  background: color-mix(in srgb, var(--bone) 75%, white);
+  border: 1px solid var(--line);
+}
+
+.example h4 {
+  font: 660 1.25rem/1.2 var(--display);
+  letter-spacing: -.025em;
+}
+
+.email blockquote {
+  margin-block: 1rem;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.email p {
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: .85rem;
+}
+
+.board {
+  background: var(--deep-blue);
+  color: var(--bone);
+}
+
+.board h4 {
+  color: var(--celadon);
+}
+
+.schedule {
+  display: grid;
+  gap: .45rem;
+  margin-block-start: 1rem;
+}
+
+.course {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem;
+  padding: .55rem .7rem;
+  background: var(--celadon);
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.course[data-match="false"] {
+  background: var(--bone);
+}
+
+.course div {
+  display: grid;
+}
+
+.course div:last-child {
+  text-align: right;
+}
+
+.course span {
+  font-size: .8rem;
+}
+
+.explanation {
+  margin-block-start: 1rem;
+}
+
+@container (max-width: 650px) {
+  .example {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 330px) {
+  .course {
+    padding-inline: .45rem;
+    font-size: .8rem;
+  }
+
+  .course span {
+    font-size: .74rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .actions {
+    grid-column: 1;
+  }
+}

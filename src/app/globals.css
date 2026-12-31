@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #087e8b;
-  --color-secondary: #ff5a5f;
-  --color-accent: #c81d25;
   --color-accent-rgb: 200, 29, 37;
   --color-background: #E8E8E8;
   --color-text: #0b3954;
-
-  --font-family-inter: var(--font-sans), sans-serif;
-  --font-family-mono: var(--font-mono), monospace;
 }
 
 html {
   scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 ::selection {

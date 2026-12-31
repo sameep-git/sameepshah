@@ -1,184 +1,123 @@
 import { NextResponse } from "next/server";
 
-export const revalidate = 0;
 export const dynamic = "force-dynamic";
 
 const TOKEN_ENDPOINT = "https://accounts.spotify.com/api/token";
-const NOW_PLAYING_ENDPOINT = "https://api.spotify.com/v1/me/player/currently-playing";
+const PLAYER_ENDPOINT = "https://api.spotify.com/v1/me/player";
+const CACHE_MS = 25_000;
+const ERROR_CACHE_MS = 60_000;
 
-const NOW_PLAYING_TTL_MS = 2_000;
+let credentials;
+let snapshot;
+let pending;
+let lastTrack;
 
-let accessTokenCache = {
-  token: null,
-  expiresAt: 0
-};
+async function getCredentials() {
+  if (credentials?.expiresAt > Date.now() + 30_000) return credentials;
 
-let nowPlayingCache = {
-  data: null,
-  fetchedAt: 0
-};
-
-let lastKnownTrack = null;
-
-function requireEnv(name) {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`Missing environment variable: ${name}`);
-  }
-  return value;
-}
-
-async function getAccessToken() {
-  const clientId = requireEnv("SPOTIFY_CLIENT_ID");
-  const clientSecret = requireEnv("SPOTIFY_CLIENT_SECRET");
-  const refreshToken = requireEnv("SPOTIFY_REFRESH_TOKEN");
-
-  if (accessTokenCache.token && Date.now() < accessTokenCache.expiresAt - 30_000) {
-    return accessTokenCache.token;
+  const { SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REFRESH_TOKEN } = process.env;
+  if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET || !SPOTIFY_REFRESH_TOKEN) {
+    return null;
   }
 
-  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-
+  const basic = Buffer.from(`${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`).toString("base64");
   const response = await fetch(TOKEN_ENDPOINT, {
     method: "POST",
-    headers: {
-      Authorization: `Basic ${basic}`,
-      "Content-Type": "application/x-www-form-urlencoded"
-    },
+    headers: { Authorization: `Basic ${basic}` },
     body: new URLSearchParams({
       grant_type: "refresh_token",
-      refresh_token: refreshToken
-    })
+      refresh_token: credentials?.refreshToken ?? SPOTIFY_REFRESH_TOKEN,
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(5_000),
   });
 
   if (!response.ok) {
-    const details = await response.text();
-    throw new Error(`Spotify token request failed: ${response.status} ${details}`);
+    const payload = await response.json().catch(() => ({}));
+    const needsReconnect = ["invalid_grant", "invalid_client"].includes(payload.error);
+    console.warn(`Spotify token refresh returned ${response.status}${needsReconnect ? ". Reconnect the Spotify account." : "."}`);
+    if (needsReconnect) return null;
+    throw new Error(`Spotify token request returned ${response.status}`);
   }
 
-  const json = await response.json();
-  accessTokenCache = {
-    token: json.access_token,
-    // expires_in is seconds; subtract a small buffer
-    expiresAt: Date.now() + (json.expires_in ? json.expires_in * 1000 : 3_500_000)
+  const payload = await response.json();
+  credentials = {
+    accessToken: payload.access_token,
+    refreshToken: payload.refresh_token ?? credentials?.refreshToken ?? SPOTIFY_REFRESH_TOKEN,
+    expiresAt: Date.now() + (payload.expires_in ?? 3600) * 1000,
+    scopes: payload.scope?.split(" "),
   };
+  return credentials;
+}
 
-  return json.access_token;
+async function playback(path, token) {
+  const response = await fetch(`${PLAYER_ENDPOINT}/${path}`, {
+    headers: { Authorization: `Bearer ${token.accessToken}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(5_000),
+  });
+
+  if (response.status === 429) {
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    const error = new Error("Spotify playback is rate limited");
+    error.retryMs = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : ERROR_CACHE_MS;
+    throw error;
+  }
+
+  if (response.status === 401) {
+    credentials.expiresAt = 0;
+  }
+
+  return response.status === 200 ? response.json() : null;
+}
+
+function describeTrack(item) {
+  if (!item?.name || item.is_local) return null;
+  return {
+    name: item.name,
+    artists: (item.artists ?? []).map((artist) => artist.name).join(", "),
+    url: item.external_urls?.spotify ?? null,
+  };
+}
+
+async function refreshSnapshot() {
+  let data = { status: "unavailable", track: null };
+  let ttl = CACHE_MS;
+
+  try {
+    const token = await getCredentials();
+    if (!token) {
+      ttl = ERROR_CACHE_MS;
+    } else {
+      const current = await playback("currently-playing", token);
+      const currentTrack = describeTrack(current?.item);
+
+      if (currentTrack) {
+        lastTrack = currentTrack;
+        data = { status: current.is_playing ? "playing" : "recent", track: currentTrack };
+      } else {
+        const canReadHistory = !token.scopes || token.scopes.includes("user-read-recently-played");
+        const history = canReadHistory ? await playback("recently-played?limit=1", token) : null;
+        const recentTrack = describeTrack(history?.items?.[0]?.track) ?? lastTrack;
+        if (recentTrack) data = { status: "recent", track: recentTrack };
+      }
+    }
+  } catch (error) {
+    console.warn(`Spotify playback unavailable: ${error.name}`);
+    ttl = Math.max(ERROR_CACHE_MS, error.retryMs ?? 0);
+    if (lastTrack) data = { status: "recent", track: lastTrack };
+  }
+
+  snapshot = { data, expiresAt: Date.now() + ttl };
+  return data;
 }
 
 export async function GET() {
-  try {
-    const now = Date.now();
-    const cacheAge = now - nowPlayingCache.fetchedAt;
-
-    if (nowPlayingCache.data && cacheAge < NOW_PLAYING_TTL_MS) {
-      return NextResponse.json(nowPlayingCache.data, {
-        headers: {
-          "Cache-Control": "no-store"
-        }
-      });
-    }
-
-    const accessToken = await getAccessToken();
-
-    const nowPlayingResponse = await fetch(NOW_PLAYING_ENDPOINT, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`
-      },
-      cache: "no-store"
-    });
-
-    if (nowPlayingResponse.status === 204 || nowPlayingResponse.status === 202) {
-      const body = lastKnownTrack
-        ? {
-            isPlaying: false,
-            progressMs: 0,
-            durationMs: lastKnownTrack.durationMs ?? 0,
-            albumImage: lastKnownTrack.albumImage ?? null,
-            albumName: lastKnownTrack.albumName ?? null,
-            track: lastKnownTrack.track ?? null
-          }
-        : { isPlaying: false };
-
-      nowPlayingCache = { data: body, fetchedAt: Date.now() };
-      return NextResponse.json(body, {
-        headers: {
-          "Cache-Control": "no-store"
-        }
-      });
-    }
-
-    if (!nowPlayingResponse.ok) {
-      const details = await nowPlayingResponse.text();
-      const body = lastKnownTrack
-        ? {
-            isPlaying: false,
-            progressMs: 0,
-            durationMs: lastKnownTrack.durationMs ?? 0,
-            albumImage: lastKnownTrack.albumImage ?? null,
-            albumName: lastKnownTrack.albumName ?? null,
-            track: lastKnownTrack.track ?? null,
-            error: "Unable to fetch currently playing track",
-            details
-          }
-        : { error: "Unable to fetch currently playing track", details };
-
-      nowPlayingCache = { data: body, fetchedAt: Date.now() };
-
-      return NextResponse.json(body, {
-        status: nowPlayingResponse.status,
-        headers: {
-          "Cache-Control": "no-store"
-        }
-      });
-    }
-
-    const payload = await nowPlayingResponse.json();
-    const item = payload?.item;
-    const albumImages = item?.album?.images ?? [];
-    const albumImage = albumImages[1]?.url ?? albumImages[0]?.url ?? null;
-
-    const body = {
-      isPlaying: payload?.is_playing ?? false,
-      progressMs: payload?.progress_ms ?? 0,
-      durationMs: item?.duration_ms ?? 0,
-      albumImage,
-      albumName: item?.album?.name ?? null,
-      track: item
-        ? {
-            name: item.name,
-            artists: (item.artists || []).map((artist) => artist.name).join(", "),
-            url: item.external_urls?.spotify ?? null
-          }
-        : null
-    };
-
-    if (body.track) {
-      lastKnownTrack = {
-        track: body.track,
-        albumImage: body.albumImage,
-        albumName: body.albumName,
-        durationMs: body.durationMs
-      };
-    }
-
-    nowPlayingCache = { data: body, fetchedAt: Date.now() };
-
-    return NextResponse.json(body, {
-      headers: {
-        "Cache-Control": "no-store"
-      }
-    });
-  } catch (error) {
-    console.error("Spotify API route error", error);
-    return NextResponse.json(
-      { error: "Spotify request failed" },
-      {
-        status: 500,
-        headers: {
-          "Cache-Control": "no-store"
-        }
-      }
-    );
+  let data = snapshot?.data;
+  if (!snapshot || snapshot.expiresAt <= Date.now()) {
+    pending ??= refreshSnapshot().finally(() => { pending = null; });
+    data = await pending;
   }
+
+  return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
 }

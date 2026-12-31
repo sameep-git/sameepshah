@@ -1,0 +1,84 @@
+[
+  {
+    "label": "Mornings",
+    "email": "Could I teach Microeconomics at 8 and Trade at 9 on Mondays, Wednesdays and Fridays? I’d like Game Theory at 8 on Tuesdays and Thursdays.",
+    "classes": [
+      {
+        "name": "Microeconomics",
+        "days": "Mon · Wed · Fri",
+        "time": "2 pm",
+        "room": "204",
+        "matched": false
+      },
+      {
+        "name": "Game Theory",
+        "days": "Tue · Thu",
+        "time": "8 am",
+        "room": "204",
+        "matched": true
+      },
+      {
+        "name": "Trade",
+        "days": "Mon · Wed · Fri",
+        "time": "9 am",
+        "room": "101",
+        "matched": true
+      }
+    ],
+    "explanation": "Only Room 204 can fit both large classes. Macroeconomics gets the 8 am slot, so TES moves Microeconomics to 2 pm."
+  },
+  {
+    "label": "Mixed times",
+    "email": "I’d like Trade at 9 am and Microeconomics at 1 pm on Mondays, Wednesdays and Fridays. Could we put Game Theory at 8 am on Tuesdays and Thursdays?",
+    "classes": [
+      {
+        "name": "Microeconomics",
+        "days": "Mon · Wed · Fri",
+        "time": "1 pm",
+        "room": "204",
+        "matched": true
+      },
+      {
+        "name": "Game Theory",
+        "days": "Tue · Thu",
+        "time": "8 am",
+        "room": "204",
+        "matched": true
+      },
+      {
+        "name": "Trade",
+        "days": "Mon · Wed · Fri",
+        "time": "9 am",
+        "room": "101",
+        "matched": true
+      }
+    ]
+  },
+  {
+    "label": "Afternoons",
+    "email": "I’d prefer afternoons. Can I teach Microeconomics at 1 pm on Mondays, Wednesdays and Fridays, then Game Theory at 2 and Trade at 3:30 on Tuesdays and Thursdays?",
+    "classes": [
+      {
+        "name": "Microeconomics",
+        "days": "Mon · Wed · Fri",
+        "time": "1 pm",
+        "room": "204",
+        "matched": true
+      },
+      {
+        "name": "Game Theory",
+        "days": "Tue · Thu",
+        "time": "2 pm",
+        "room": "204",
+        "matched": true
+      },
+      {
+        "name": "Trade",
+        "days": "Tue · Thu",
+        "time": "3:30 pm",
+        "room": "101",
+        "matched": true
+      }
+    ]
+  }
+]
